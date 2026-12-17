@@ -1,0 +1,10 @@
+torch
+torchvision
+transformers
+huggingface_hub
+requests
+opencv-python-headless<5
+scikit-learn
+numpy
+tqdm
+gradio
