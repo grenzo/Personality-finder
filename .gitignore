@@ -1,5 +1,4 @@
 data/
 features/
 __pycache__/
-*.pdf
-.claude/
+ProjetCV.pdf

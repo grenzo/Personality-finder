@@ -1,0 +1,152 @@
+\documentclass[11pt,a4paper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[french]{babel}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{hyperref}
+
+\title{À quelle personnalité tu ressembles ?\\\large Projet de vision par ordinateur}
+\author{Enzo Caramella}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\section{Le but}
+On veut une petite application web : l'utilisateur se prend en photo (ou charge une photo),
+et l'application lui montre la célébrité qui lui ressemble le plus. La base contient
+1\,000 célébrités avec environ 11 photos chacune (10\,929 images en tout, tirées de MillionCelebs).
+
+Un ordinateur ne \og voit \fg{} pas un visage comme nous : pour lui, une image n'est qu'un tableau
+de pixels. Pour comparer deux visages, on transforme donc chaque image en une liste de nombres,
+qu'on appelle un \emph{descripteur}. L'idée est simple : deux images qui se ressemblent doivent
+avoir des descripteurs proches. Tout le projet consiste à trouver le \emph{bon} descripteur.
+On en a testé trois.
+
+\section{Les trois descripteurs}
+
+\paragraph{1. Sac de mots visuels (SIFT).}
+SIFT repère dans l'image des petits endroits intéressants (coins, contours, taches) et décrit
+chacun par 128 nombres. On obtient environ 110 points par image, soit 1,2 million de points
+pour toute la base. On regroupe ensuite ces points en $K$ familles de points qui se ressemblent,
+avec l'algorithme des KMeans : chaque famille est un \og mot visuel \fg{}. Pour aller plus vite,
+les KMeans apprennent sur 200\,000 points tirés au hasard, et les photos requêtes
+(\texttt{im\_0}) ne sont pas utilisées. Enfin, chaque image est résumée par un histogramme :
+le pourcentage de ses points qui tombe dans chaque famille. C'est comme décrire un texte en
+comptant ses mots, sans s'occuper de leur ordre. On a essayé $K = 50, 100, 200, 300, 400, 500$.
+
+\paragraph{2. Réseau de neurones entraîné sur ImageNet.}
+On prend un ResNet-50 déjà entraîné sur ImageNet, une énorme base de photos d'objets et d'animaux
+(chiens, voitures, chaises\ldots). Il est récupéré sur Hugging Face (\texttt{microsoft/resnet-50}).
+On fait passer l'image dans le réseau et on garde la sortie de la couche
+\og Global Average Pooling \fg{}, juste avant la décision finale : un vecteur de 2\,048 nombres
+qui résume ce que le réseau a vu dans l'image.
+
+\paragraph{3. Réseau de neurones entraîné sur des visages.}
+Même idée, mais avec FaceNet (InceptionResnetV1), un réseau entraîné uniquement sur des
+visages (base VGGFace2, plus de 9\,000 personnes), lui aussi récupéré sur Hugging Face
+(\texttt{py-feat/facenet}). Il a appris à donner des vecteurs proches pour deux photos de la
+même personne, et éloignés pour deux personnes différentes. Il donne un vecteur de 512 nombres.
+
+\section{Comment on trouve la célébrité}
+Toutes les images de la base sont décrites et rangées dans une grande matrice $D$
+(une ligne par image). Pour une nouvelle photo :
+\begin{enumerate}
+  \item on cherche le visage avec le détecteur de visages d'OpenCV (cascade de Haar) ;
+  \item on le découpe et on le met en $150\times150$ pixels, comme les images de la base ;
+  \item on calcule son descripteur $q$ ;
+  \item on prend l'image de la base qui donne le plus grand produit scalaire : $\arg\max(D\,q^T)$.
+\end{enumerate}
+Le produit scalaire mesure à quel point deux vecteurs \og vont dans la même direction \fg{} :
+plus il est grand, plus les images se ressemblent.
+
+\section{Comment on mesure la qualité}
+Pour chaque célébrité, on utilise la photo \texttt{im\_0} comme requête et on cherche parmi
+les autres photos de la base (les 9\,929 photos \texttt{im\_1} à \texttt{im\_10}). On regarde
+les 10 images les plus proches et on compte combien sont bien de la même personne : c'est la
+\textbf{Precision@10}. Par exemple, 0{,}5 veut dire qu'en moyenne 5 images sur 10 sont la bonne
+personne. En tirant au hasard, on obtiendrait environ 0{,}001.
+
+On donne deux chiffres. Le premier utilise le produit scalaire brut, comme dans le sujet. Le
+second met d'abord tous les vecteurs à la même longueur (normalisation L2) : on compare alors
+seulement leur direction, pas leur taille.
+
+\section{Résultats}
+
+\begin{table}[h]
+\centering
+\begin{tabular}{lccc}
+\toprule
+Descripteur & Taille & P@10 brut & P@10 normalisé \\
+\midrule
+BoW SIFT, $K=50$  & 50  & 0{,}009 & 0{,}024 \\
+BoW SIFT, $K=100$ & 100 & 0{,}013 & 0{,}027 \\
+BoW SIFT, $K=200$ & 200 & 0{,}019 & 0{,}029 \\
+BoW SIFT, $K=300$ & 300 & 0{,}021 & 0{,}031 \\
+BoW SIFT, $K=400$ & 400 & 0{,}024 & \textbf{0{,}033} \\
+BoW SIFT, $K=500$ & 500 & 0{,}024 & 0{,}032 \\
+ResNet-50 (ImageNet) & 2048 & 0{,}058 & \textbf{0{,}100} \\
+FaceNet (visages) & 512 & \textbf{0{,}829} & \textbf{0{,}829} \\
+\bottomrule
+\end{tabular}
+\caption{Precision@10 moyenne sur les 1\,000 requêtes.}
+\end{table}
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=0.85\textwidth]{exemples.jpg}
+\caption{Chaque ligne : la photo requête à gauche, puis les 5 photos les plus proches
+(vert = bonne personne, rouge = erreur). Deux lignes par méthode : BoW SIFT ($K=500$),
+puis ResNet-50, puis FaceNet.}
+\end{figure}
+
+\section{Ce qu'on en retient}
+
+\paragraph{SIFT : presque au hasard.}
+Avec 0{,}03, le sac de mots visuels trouve en moyenne 3 bonnes photos sur 100. C'est 30 fois
+mieux que le hasard, mais inutilisable en pratique. SIFT voit des petits motifs locaux (une mèche
+de cheveux, un bout de fond, un col de chemise) sans savoir où ils sont dans l'image. Or deux
+personnes différentes ont souvent les mêmes petits motifs. Sur des images de $150\times150$
+pixels, il y a en plus peu de points, et une bonne partie tombe sur le fond ou les vêtements.
+Sur la figure, les réponses de SIFT n'ont presque rien à voir avec la requête.
+Augmenter $K$ aide un peu (des familles plus fines), jusqu'à environ 400 ; après, ça ne bouge plus.
+
+\paragraph{ResNet ImageNet : ça \og ressemble \fg{}, mais ce n'est pas la bonne personne.}
+Avec 0{,}10, ResNet trouve 1 bonne photo sur 10. Il comprend l'image dans son ensemble (forme,
+couleurs, pose, éclairage), donc il renvoie des photos qui ont l'air proches : sur la figure, que
+des hommes bruns en costume, de face, avec la même lumière. Mais il a appris à séparer un chien
+d'une voiture, pas une personne d'une autre : pour lui, tous les visages sont presque pareils.
+
+\paragraph{FaceNet : le grand gagnant.}
+Avec 0{,}83, FaceNet trouve plus de 8 bonnes photos sur 10. Il a été entraîné exactement pour
+cette tâche : reconnaître une personne quels que soient l'angle, la lumière, l'expression ou la
+coiffure. C'est donc lui que l'application utilise par défaut.
+
+\paragraph{Normaliser les vecteurs aide.}
+Pour SIFT et ResNet, le produit scalaire brut favorise les images dont le vecteur est \og grand \fg{}
+(par exemple un histogramme concentré sur quelques mots), même si elles ne ressemblent pas à la
+requête. En mettant tous les vecteurs à la même longueur, on compare seulement leur direction, et
+les résultats s'améliorent (de 0{,}058 à 0{,}100 pour ResNet). Pour FaceNet, ça ne change rien :
+ses vecteurs ont déjà tous la même longueur.
+
+\paragraph{En résumé.}
+Plus le descripteur a été pensé pour les visages, meilleurs sont les résultats : des détails
+locaux (SIFT) ne suffisent pas, une vision générale de l'image (ResNet) aide un peu, et un réseau
+spécialisé dans les visages (FaceNet) fait vraiment la différence.
+
+\paragraph{Limites.}
+Le dataset contient quelques photos presque identiques (la même photo recadrée), ce qui aide un
+peu toutes les méthodes. Dans l'application, l'utilisateur n'est pas dans la base : on lui renvoie
+simplement le visage le plus proche selon le descripteur choisi. Si OpenCV ne trouve pas de visage
+(photo de profil, trop sombre), on utilise l'image entière, et le résultat est moins bon.
+
+\section{L'application}
+L'application est faite avec Gradio (\texttt{app.py}). On prend une photo avec la webcam ou on en
+charge une, on choisit le descripteur, et l'application affiche le visage détecté et la célébrité
+la plus proche. Le tout peut tourner sur Google Colab avec le notebook \texttt{colab.ipynb}.
+Le code est sur GitHub :
+\url{https://github.com/grenzo/Personality-finder}.
+
+\end{document}

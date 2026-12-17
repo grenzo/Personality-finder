@@ -1,4 +1,4 @@
-"""Figure d'exemples pour le rapport : requête + 5 plus proches voisins (vert = bonne personne)."""
+"""Figure d'exemples du rapport : requête + 5 plus proches voisins (vert = bonne personne, rouge = erreur)."""
 import cv2
 import numpy as np
 
