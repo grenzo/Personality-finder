@@ -2,7 +2,7 @@
 
 Projet de vision par ordinateur. Tu te prends en photo (ou tu en charges une), l'application trouve ton visage et te montre la célébrité qui te ressemble le plus, parmi 1 000 célébrités (10 929 photos tirées de MillionCelebs).
 
-Le rapport complet est dans [`rapport/rapport.pdf`](rapport/rapport.pdf).
+Le rapport complet est dans [`rapport/rapport.pdf`](rapport/rapport.pdf) (version Word : [`rapport/rapport.docx`](rapport/rapport.docx)).
 
 ## L'idée en bref
 
@@ -64,4 +64,4 @@ python app.py        # application web sur http://127.0.0.1:7860
 - `figure.py` : figure d'exemples
 - `app.py` : application web (Gradio)
 - `colab.ipynb` : tout lancer sur Google Colab
-- `rapport/` : rapport LaTeX et PDF
+- `rapport/` : rapport (Word et PDF) et figure d'exemples
