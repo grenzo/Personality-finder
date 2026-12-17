@@ -1,5 +1,4 @@
 """Application web : à quelle célébrité ressembles-tu ? (lancer evaluate.py avant)"""
-import sys
 
 import gradio as gr
 import numpy as np
@@ -37,4 +36,4 @@ demo = gr.Interface(
 )
 
 if __name__ == "__main__":
-    demo.launch(share="--share" in sys.argv)
+    demo.launch()
