@@ -44,7 +44,7 @@ On prend la photo `im_0.jpg` de chaque célébrité comme requête et on cherche
 
 ## Lancer le projet
 
-**Sur Google Colab (conseillé, avec GPU)** : ouvrir [`colab.ipynb`](https://colab.research.google.com/github/grenzo/Personality-finder/blob/main/colab.ipynb), choisir un GPU (Exécution > Modifier le type d'exécution), puis Exécution > Tout exécuter. L'application s'affiche sous la dernière cellule.
+**Sur Google Colab (conseillé, avec GPU)** : ouvrir [`colab.ipynb`](https://colab.research.google.com/github/grenzo/Personality-finder/blob/main/colab.ipynb), choisir un GPU (Exécution > Modifier le type d'exécution), puis Exécution > Tout exécuter. Cliquer ensuite sur le lien « Ouvrir l'application » sous la dernière cellule : l'appli s'ouvre dans un nouvel onglet, ce qui est nécessaire pour que le navigateur autorise la webcam.
 
 **Sur son PC** :
 
